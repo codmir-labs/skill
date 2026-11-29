@@ -202,7 +202,7 @@ Key capabilities:
 
 - Node.js >= 18
 - A Codmir account and project (sign up at [codmir.com/get-started](https://codmir.com/get-started))
-- Your project's **Client Key**, found in **Project Settings > SDK Setup** in the Codmir dashboard. The SDK sends it with every event, in the `x-overseer-key` header. 2.0.1 does not use a **Secret Key**, so no step below sets one.
+- Your project's **Client Key**, found in **Settings > Integrations > Codmir SDK** in the Codmir dashboard. The SDK sends it with every event, in the `x-overseer-key` header. 2.0.1 does not use a **Secret Key**, so no step below sets one.
 
 ### Installation
 
@@ -215,13 +215,6 @@ pnpm add @codmir/sdk
 
 # yarn
 yarn add @codmir/sdk
-```
-
-**TypeScript**: 2.0.1 ships no type declarations, although its `package.json` names them, so with `strict` on, `tsc` stops at each import with `TS7016: Could not find a declaration file`. Add a declaration file that your `tsconfig.json` includes:
-
-```typescript
-// codmir-sdk.d.ts
-declare module '@codmir/sdk/*';
 ```
 
 > **Browser bundles**: every error-tracking entry of 2.0.1 (`/nextjs`, `/express`, `/remix`, `/react-native`, `/browser`, `/ai`, `/verify` and `/overseer`) imports Node's `events`, `crypto`, `fs`, `os` and `path` modules, through a chunk it shares with the package's agent code. Code that runs in Node is not affected. A build for the browser stops at these imports unless it supplies them: `vite build` (Vite 6.4.1) and `remix vite:build` (Remix 2.17.5) fail with `"EventEmitter" is not exported by "__vite-browser-external"`, `next build` (Next.js 15.5.29) with `Module not found: Can't resolve 'fs'`, and esbuild with `--platform=browser` with `Could not resolve "events"`.
@@ -238,6 +231,9 @@ The Next.js App Router integration captures server-side request errors through `
 
 ```typescript
 // instrumentation.ts
+// A type import: nothing is loaded from the SDK here
+import type { captureRouterError } from '@codmir/sdk/nextjs';
+
 // Next.js also builds this file for the Edge runtime (for middleware, for example), where
 // 2.0.1 cannot load: import the SDK only when the server runs on Node.js
 export async function register() {
@@ -250,13 +246,14 @@ export async function register() {
   }
 }
 
-// Capture server-side request errors automatically (Next.js 15 and later call this)
-export async function onRequestError(error: unknown, request: unknown, context: unknown) {
+// Capture server-side request errors automatically (Next.js 15 and later call this).
+// Typed as the SDK's own handler, so Next.js passes it the error, the request and the context
+export const onRequestError: typeof captureRouterError = async (error, request, context) => {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     const Codmir = await import('@codmir/sdk/nextjs');
     await Codmir.captureRouterError(error, request, context);
   }
-}
+};
 ```
 
 **Step 2: Keep `@codmir/sdk` out of client components**
@@ -457,7 +454,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import * as Codmir from '@codmir/sdk/react-native';
 
 Codmir.init({
-  dsn: 'https://codmir.com/api/overseer',
+  dsn: 'https://www.codmir.com/api/v1/overseer',
   clientKey: 'your_client_key_here',
   environment: __DEV__ ? 'development' : 'production',
 });
@@ -488,6 +485,7 @@ function ErrorFallbackScreen() {
 
 ```tsx
 // App.tsx (add to your NavigationContainer)
+import { NavigationContainer } from '@react-navigation/native';
 import * as Codmir from '@codmir/sdk/react-native';
 
 <NavigationContainer
@@ -502,6 +500,8 @@ import * as Codmir from '@codmir/sdk/react-native';
     }
   }}
 >
+  {/* your screens */}
+</NavigationContainer>
 ```
 
 **Step 4: Capture errors in async operations**
@@ -520,7 +520,7 @@ try {
 
 ### Browser (Vanilla JS / TypeScript)
 
-Integration for browser-only applications without a framework. Pass a `dsn` to `init`: with a client key and no `dsn`, 2.0.1 sends events to `/api/overseer/ingest` on the page's own origin instead of to Codmir.
+Integration for browser-only applications without a framework. Pass your client key and `dsn: 'https://www.codmir.com/api/v1/overseer'` to `init`: with a client key and no `dsn`, 2.0.1 sends events to `/api/overseer/ingest` on the page's own origin instead of to Codmir. The next release sends to that endpoint by itself, so the `dsn` can go once you are on it.
 
 > **Warning**: On 2.0.1 a browser bundle of this entry fails: see **Browser bundles** under Installation. Run `npm view @codmir/sdk version` first; if it prints 2.0.1, tell the user the browser setup does not build on it yet.
 
@@ -532,7 +532,7 @@ Integration for browser-only applications without a framework. Pass a `dsn` to `
   import { init, captureException, captureMessage } from '@codmir/sdk/browser';
 
   init({
-    dsn: 'https://codmir.com/api/overseer',
+    dsn: 'https://www.codmir.com/api/v1/overseer',
     clientKey: 'your_client_key_here',
     environment: 'production',
     captureGlobalErrors: true,
@@ -553,7 +553,7 @@ Integration for browser-only applications without a framework. Pass a `dsn` to `
 import * as Codmir from '@codmir/sdk/browser';
 
 Codmir.init({
-  dsn: 'https://codmir.com/api/overseer',
+  dsn: 'https://www.codmir.com/api/v1/overseer',
   clientKey: import.meta.env.VITE_CODMIR_CLIENT_KEY, // Vite
   // or: process.env.REACT_APP_CODMIR_CLIENT_KEY      // Create React App
   environment: import.meta.env.MODE,
@@ -602,10 +602,10 @@ The framework entries (`/nextjs`, `/express`, `/remix`, `/react-native`, `/brows
 
 ### SDK Config (shared config for all frameworks)
 
-```typescript
+```text
 {
-  dsn?: string;                          // Events go to <dsn>/ingest. Default with a client key: https://codmir.com/api/overseer
-                                         // in Node, /api/overseer on the page's own origin in a browser
+  dsn?: string;                          // Events go to <dsn>/ingest. Default with a client key: https://www.codmir.com/api/v1/overseer
+                                         // from the next release; 2.0.1 uses a legacy path in Node and the page's own origin in a browser
   clientKey?: string;                    // Your project's client key, sent as the x-overseer-key header
   environment?: string;                  // 'production' | 'staging' | 'development' (default: 'development')
   release?: string;                      // Your app's version/release identifier
@@ -646,7 +646,10 @@ Or use the one-liner, which runs `verify()` and returns its `success`. It treats
 ```typescript
 import { quickVerify } from '@codmir/sdk/verify';
 
-const sent = await quickVerify(process.env.CODMIR_CLIENT_KEY);
+const key = process.env.CODMIR_CLIENT_KEY;
+if (!key) throw new Error('Set CODMIR_CLIENT_KEY first');
+
+const sent = await quickVerify(key);
 console.log(sent ? 'Test event sent: look for it in the dashboard' : 'The SDK did not capture the test event');
 ```
 
@@ -668,7 +671,7 @@ await Codmir.flush(5000);
 **2. Check the dashboard**
 
 Navigate to your project in the Codmir dashboard. You should see:
-- **"Connected"** status in **Project Settings > SDK Status**
+- **"Connected"** in the **Status** section of **Settings > Integrations > Codmir SDK**
 - The test event in the events list
 
 **3. Verify in production**
@@ -711,7 +714,7 @@ Codmir.flush();
 
 ```typescript
 import * as Codmir from '@codmir/sdk/react-native';
-Codmir.init({ dsn: 'https://codmir.com/api/overseer', clientKey: 'your_client_key_here' });
+Codmir.init({ dsn: 'https://www.codmir.com/api/v1/overseer', clientKey: 'your_client_key_here' });
 Codmir.captureMessage('React Native SDK setup complete', 'info');
 ```
 
@@ -719,7 +722,7 @@ Codmir.captureMessage('React Native SDK setup complete', 'info');
 
 ```typescript
 import * as Codmir from '@codmir/sdk/browser';
-Codmir.init({ dsn: 'https://codmir.com/api/overseer', clientKey: 'your_client_key_here' });
+Codmir.init({ dsn: 'https://www.codmir.com/api/v1/overseer', clientKey: 'your_client_key_here' });
 Codmir.captureMessage('Browser SDK setup complete', 'info');
 ```
 
@@ -729,9 +732,9 @@ Codmir.captureMessage('Browser SDK setup complete', 'info');
 
 | Problem | Cause | Solution |
 |---|---|---|
-| Events never appear, and nothing reports an error | Invalid or expired client key: 2.0.1 does not read the server's answer | Go to **Project Settings > SDK Setup** in the Codmir dashboard and check or regenerate your client key. |
+| Events never appear, and nothing reports an error | Invalid or expired client key: 2.0.1 does not read the server's answer | Go to **Settings > Integrations > Codmir SDK** in the Codmir dashboard and check or regenerate your client key. |
 | No events appearing in dashboard | Events not flushed before process exits | Call `await Codmir.flush(5000)` before the process exits, especially in serverless/CLI contexts. |
-| Browser events go to your own site | A browser `init` with a client key and no `dsn` | Pass `dsn: 'https://codmir.com/api/overseer'` to `init`. |
+| Browser events go to your own site | On 2.0.1, a browser `init` with a client key and no `dsn` | Pass `dsn: 'https://www.codmir.com/api/v1/overseer'` to `init`. The next release sends there by itself. |
 | Events appearing in wrong project | Wrong client key configured | Verify the client key matches the project you are viewing in the dashboard. |
 | Next.js server errors not captured | Missing `instrumentation.ts`, or Next.js 14, which does not call `onRequestError` | Create `instrumentation.ts` in the project root (Next.js (App Router), Step 1), on Next.js 15 or later. |
 | Next.js client errors not captured | 2.0.1 does not build for the browser, so no step runs it there | See Next.js (App Router), Step 2. |
