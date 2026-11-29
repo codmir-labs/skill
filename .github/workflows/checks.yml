@@ -1,0 +1,61 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  # The SDK ref the skill is checked against. The skill targets the next SDK release, which is the SDK's main branch
+  # until it ships; point this at a release tag once the skill should follow a released version instead.
+  SDK_REF: main
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out the skill
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check out the SDK
+        uses: actions/checkout@v4
+        with:
+          repository: codmir-labs/sdk
+          ref: ${{ env.SDK_REF }}
+          path: sdk
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build and pack the SDK
+        id: sdk
+        working-directory: sdk
+        run: |
+          npm ci
+          npm run build
+          echo "tarball=$PWD/$(npm pack --silent | tail -n 1)" >> "$GITHUB_OUTPUT"
+
+      # No lockfile in this repo, so no `npm ci` and no cache: every run installs what the ranges allow today.
+      - name: Install
+        run: npm install --no-package-lock --no-audit --no-fund
+
+      - name: Names in SKILL.md (SDK entries, endpoint, settings)
+        run: npm test
+
+      - name: Type check the TypeScript blocks of SKILL.md
+        env:
+          TARBALL: ${{ steps.sdk.outputs.tarball }}
+        run: npm run check:types -- "$TARBALL"
+
+      - name: Build
+        run: npm run build
