@@ -13,6 +13,7 @@
   "scripts": {
     "build": "tsup src/index.ts src/instructions.ts --format cjs,esm --dts --clean",
     "test": "node scripts/check-sdk-entries.mjs && node scripts/check-endpoint-names.mjs",
+    "check:types": "node scripts/check-types.mjs",
     "prepublishOnly": "pnpm build"
   },
   "keywords": ["codmir", "sdk", "skill", "ai", "instructions", "claude", "cursor", "copilot"],

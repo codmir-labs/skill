@@ -217,13 +217,6 @@ pnpm add @codmir/sdk
 yarn add @codmir/sdk
 ```
 
-**TypeScript**: 2.0.1 ships no type declarations, although its `package.json` names them, so with `strict` on, `tsc` stops at each import with `TS7016: Could not find a declaration file`. Add a declaration file that your `tsconfig.json` includes:
-
-```typescript
-// codmir-sdk.d.ts
-declare module '@codmir/sdk/*';
-```
-
 > **Browser bundles**: every error-tracking entry of 2.0.1 (`/nextjs`, `/express`, `/remix`, `/react-native`, `/browser`, `/ai`, `/verify` and `/overseer`) imports Node's `events`, `crypto`, `fs`, `os` and `path` modules, through a chunk it shares with the package's agent code. Code that runs in Node is not affected. A build for the browser stops at these imports unless it supplies them: `vite build` (Vite 6.4.1) and `remix vite:build` (Remix 2.17.5) fail with `"EventEmitter" is not exported by "__vite-browser-external"`, `next build` (Next.js 15.5.29) with `Module not found: Can't resolve 'fs'`, and esbuild with `--platform=browser` with `Could not resolve "events"`.
 
 ---
@@ -238,6 +231,9 @@ The Next.js App Router integration captures server-side request errors through `
 
 ```typescript
 // instrumentation.ts
+// A type import: nothing is loaded from the SDK here
+import type { captureRouterError } from '@codmir/sdk/nextjs';
+
 // Next.js also builds this file for the Edge runtime (for middleware, for example), where
 // 2.0.1 cannot load: import the SDK only when the server runs on Node.js
 export async function register() {
@@ -250,13 +246,14 @@ export async function register() {
   }
 }
 
-// Capture server-side request errors automatically (Next.js 15 and later call this)
-export async function onRequestError(error: unknown, request: unknown, context: unknown) {
+// Capture server-side request errors automatically (Next.js 15 and later call this).
+// Typed as the SDK's own handler, so Next.js passes it the error, the request and the context
+export const onRequestError: typeof captureRouterError = async (error, request, context) => {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     const Codmir = await import('@codmir/sdk/nextjs');
     await Codmir.captureRouterError(error, request, context);
   }
-}
+};
 ```
 
 **Step 2: Keep `@codmir/sdk` out of client components**
@@ -487,6 +484,7 @@ function ErrorFallbackScreen() {
 
 ```tsx
 // App.tsx (add to your NavigationContainer)
+import { NavigationContainer } from '@react-navigation/native';
 import * as Codmir from '@codmir/sdk/react-native';
 
 <NavigationContainer
@@ -501,6 +499,8 @@ import * as Codmir from '@codmir/sdk/react-native';
     }
   }}
 >
+  {/* your screens */}
+</NavigationContainer>
 ```
 
 **Step 4: Capture errors in async operations**
@@ -599,7 +599,7 @@ The framework entries (`/nextjs`, `/express`, `/remix`, `/react-native`, `/brows
 
 ### SDK Config (shared config for all frameworks)
 
-```typescript
+```text
 {
   dsn?: string;                          // Events go to <dsn>/ingest. Default with a client key: https://www.codmir.com/api/v1/overseer
   clientKey?: string;                    // Your project's client key, sent as the x-overseer-key header
@@ -642,7 +642,10 @@ Or use the one-liner, which runs `verify()` and returns its `success`. It treats
 ```typescript
 import { quickVerify } from '@codmir/sdk/verify';
 
-const sent = await quickVerify(process.env.CODMIR_CLIENT_KEY);
+const key = process.env.CODMIR_CLIENT_KEY;
+if (!key) throw new Error('Set CODMIR_CLIENT_KEY first');
+
+const sent = await quickVerify(key);
 console.log(sent ? 'Test event sent: look for it in the dashboard' : 'The SDK did not capture the test event');
 ```
 
