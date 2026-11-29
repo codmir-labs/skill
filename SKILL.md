@@ -534,7 +534,7 @@ Integration for browser-only applications without a framework. Pass your client 
   init({
     dsn: 'https://www.codmir.com/api/v1/overseer',
     clientKey: 'your_client_key_here',
-    environment: 'production',
+    environment: 42,
     captureGlobalErrors: true,
     captureUnhandledRejections: true,
     captureConsoleErrors: true,
