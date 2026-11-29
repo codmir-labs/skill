@@ -241,7 +241,7 @@ export async function register() {
     const Codmir = await import('@codmir/sdk/nextjs');
     Codmir.init({
       clientKey: process.env.NEXT_PUBLIC_CODMIR_CLIENT_KEY,
-      environment: process.env.NODE_ENV,
+      environment: 42,
     });
   }
 }
@@ -534,7 +534,7 @@ Integration for browser-only applications without a framework. Pass your client 
   init({
     dsn: 'https://www.codmir.com/api/v1/overseer',
     clientKey: 'your_client_key_here',
-    environment: 42,
+    environment: 'production',
     captureGlobalErrors: true,
     captureUnhandledRejections: true,
     captureConsoleErrors: true,
