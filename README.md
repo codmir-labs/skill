@@ -12,12 +12,12 @@
 </p>
 
 <p align="center">
-  <a href="#claude-code"><img alt="Claude Code: skill folder" src="https://img.shields.io/badge/Claude%20Code-skill%20folder-D97757?style=flat-square&logo=claude&logoColor=white"></a>
-  <a href="#claude-desktop"><img alt="Claude Desktop: ZIP upload" src="https://img.shields.io/badge/Claude%20Desktop-ZIP%20upload-D97757?style=flat-square&logo=claude&logoColor=white"></a>
-  <a href="#cursor"><img alt="Cursor: skill folder" src="https://img.shields.io/badge/Cursor-skill%20folder-000000?style=flat-square&logo=cursor&logoColor=white"></a>
-  <a href="#windsurf"><img alt="Windsurf: skill folder" src="https://img.shields.io/badge/Windsurf-skill%20folder-0B100F?style=flat-square&logo=windsurf&logoColor=white"></a>
-  <a href="#github-copilot"><img alt="GitHub Copilot: skill folder" src="https://img.shields.io/badge/GitHub%20Copilot-skill%20folder-000000?style=flat-square&logo=githubcopilot&logoColor=white"></a>
-  <a href="#vs-code"><img alt="VS Code: skill folder" src="https://img.shields.io/badge/VS%20Code-skill%20folder-007ACC?style=flat-square"></a>
+  <a href="#claude-code"><img alt="Claude Code: skill folder" src="https://img.shields.io/badge/Claude%20Code-skill%20folder-171717?style=flat-square&logo=claude&logoColor=white"></a>
+  <a href="#claude-desktop"><img alt="Claude Desktop: ZIP upload" src="https://img.shields.io/badge/Claude%20Desktop-ZIP%20upload-171717?style=flat-square&logo=claude&logoColor=white"></a>
+  <a href="#cursor"><img alt="Cursor: skill folder" src="https://img.shields.io/badge/Cursor-skill%20folder-171717?style=flat-square&logo=cursor&logoColor=white"></a>
+  <a href="#windsurf"><img alt="Windsurf: skill folder" src="https://img.shields.io/badge/Windsurf-skill%20folder-171717?style=flat-square&logo=windsurf&logoColor=white"></a>
+  <a href="#github-copilot"><img alt="GitHub Copilot: skill folder" src="https://img.shields.io/badge/GitHub%20Copilot-skill%20folder-171717?style=flat-square&logo=githubcopilot&logoColor=white"></a>
+  <a href="#vs-code"><img alt="VS Code: skill folder" src="https://img.shields.io/badge/VS%20Code-skill%20folder-171717?style=flat-square"></a>
 </p>
 
 <p align="center">
